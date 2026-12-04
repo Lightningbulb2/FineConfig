@@ -90,7 +90,7 @@
           (name 'guix)
           (url "https://codeberg.org/guix/guix.git")
           (branch "master")
-          (commit "e2a7a34ed7c396c094bb7606b7112ad548c4ef3a")
+          (commit "f69ebaaff433611456c2a23e07cb3316a53d0348")
           (introduction
            (make-channel-introduction
             "9edb3f66fd807b096b48283debdcddccfea34bad"
@@ -102,7 +102,7 @@
           (name 'nonguix)
           (url "https://gitlab.com/nonguix/nonguix")
           (branch "master")
-          (commit "57b156aa003e2b6eacf979cac377e4b585bf3a19")
+          (commit "287587d47bad4463a3051d0226c2ca6959afecc9")
           (introduction
            (make-channel-introduction
             "897c1a470da759236cc11798f4e0a5f7d4d59fbc"
@@ -113,7 +113,7 @@
           (name 'hyperguix)
           (url "https://github.com/Lightningbulb2/hyperguix.git")
           (branch "main")
-          (commit "2d45a6948a1596d2f63adbd27e403e3b0e13b265"))))
+          (commit "d21d0c2f9e747a653009928abab5a69ad1e14997"))))
 
 
 ;;; =========================================================================
