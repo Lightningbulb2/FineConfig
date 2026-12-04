@@ -13,6 +13,7 @@
 
 (use-modules (gnu)
              (gnu home)
+             (gnu home services)
              (gnu home services desktop)
              (gnu home services guix)
              (gnu home services sound)
@@ -22,6 +23,8 @@
              (gnu services shepherd)
              (gnu services xorg)
              (guix channels)
+             (guix download)
+             (guix packages)
              (ice-9 match)
              (srfi srfi-1))
 
@@ -159,6 +162,78 @@
 ;;; effect at once.  A system reconfigure applies it too (see
 ;;; `home-with-system-service' below).
 
+(define %firefox-icon
+  (origin
+    (method url-fetch)
+    (uri "https://upload.wikimedia.org/wikipedia/commons/a/a0/Firefox_logo%2C_2019.svg")
+    (file-name "firefox-logo.svg")
+    (sha256 (base32 "1g2wq2zp4c3y7s714fz1xl3ai2nqaljw6yfb30552qif7xki06zk"))))
+
+(define (firefox-services)
+  ;; If Firefox is in %apps: a launcher with Firefox's real logo (nonguix's
+  ;; has Nightly's globe) that runs `firefox' by name.  A launcher with a
+  ;; /gnu/store path stops working once that Firefox is garbage-collected.
+  (if (any (lambda (name)
+             (or (string=? name "firefox") (string-prefix? "firefox@" name)))
+           %apps)
+      (list
+       (simple-service 'firefox-desktop-entry home-xdg-data-files-service-type
+         `(("applications/firefox.desktop"
+            ,(mixed-text-file "firefox.desktop" "\
+[Desktop Entry]
+Type=Application
+Name=Firefox Web Browser
+GenericName=Web Browser
+Comment=Browse the World Wide Web
+Exec=firefox %u
+Icon=" %firefox-icon "
+StartupNotify=true
+StartupWMClass=Firefox
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;application/x-xpinstall;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=Open a New Window
+Exec=firefox -new-window
+
+[Desktop Action new-private-window]
+Name=Open a New Private Window
+Exec=firefox -private-window
+"))
+           ;; Firefox opens links unless you choose another browser.
+           ("applications/mimeapps.list"
+            ,(plain-file "mimeapps.list" "\
+[Default Applications]
+text/html=firefox.desktop
+application/xhtml+xml=firefox.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+"))))
+       ;; "Make default browser" inside Firefox saves a launcher of its own,
+       ;; with a /gnu/store path: make it run `firefox' by name too.
+       (simple-service 'firefox-default-browser-launcher
+                       home-activation-service-type
+         (with-imported-modules '((guix build utils))
+           #~(begin
+               (use-modules (guix build utils) (ice-9 regex))
+               (let ((dir (string-append (getenv "HOME")
+                                         "/.local/share/applications")))
+                 (when (file-exists? dir)
+                   (for-each
+                    ;; Not `substitute*': macros imported here aren't
+                    ;; expanded in the activation script.
+                    (lambda (file)
+                      (substitute file
+                        (list (cons "^Exec=/gnu/store/[^ ]*-firefox-[^ \n]*"
+                                    (lambda (line matches)
+                                      (string-append
+                                       "Exec=firefox"
+                                       (match:suffix (car matches))))))))
+                    (find-files dir
+                                "^userapp-(Nightly|Firefox)-.*\\.desktop$"))))))))
+      '()))
+
 (define (my-home)
   ;; Craft apps (hyperguix) in %apps are built together, so the libraries
   ;; they share compile once instead of once per app.
@@ -171,15 +246,15 @@
                         (graphics-driver)))
                  '())))
     (services
-     (list (service home-dbus-service-type)
-           (service home-pipewire-service-type)     ;sound, screen sharing
-           ;; ~/.config/guix/channels.scm: the pins, for a plain `guix pull'.
-           (service home-channels-service-type %channels)
-           ;; More per-user settings go here, for example:
-           ;; (simple-service 'my-variables
-           ;;                 home-environment-variables-service-type
-           ;;                 '(("EDITOR" . "nano")))
-           )))))
+     (cons* (service home-dbus-service-type)
+            (service home-pipewire-service-type)    ;sound, screen sharing
+            ;; ~/.config/guix/channels.scm: the pins, for a plain `guix pull'.
+            (service home-channels-service-type %channels)
+            ;; More per-user settings go here, for example:
+            ;; (simple-service 'my-variables
+            ;;                 home-environment-variables-service-type
+            ;;                 '(("EDITOR" . "nano")))
+            (firefox-services))))))
 
 (define (home-with-system-service user home)
   ;; Makes a system reconfigure (and a boot into another system generation)
