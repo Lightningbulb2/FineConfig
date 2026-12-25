@@ -235,26 +235,23 @@ x-scheme-handler/https=firefox.desktop
       '()))
 
 (define (my-home)
-  ;; Craft apps (hyperguix) in %apps are built together, so the libraries
-  ;; they share compile once instead of once per app.
-  ((from '(hyperguix packages craft) 'with-craft-suite)
-   (home-environment
-    (packages
-     (append (map app (cons* "guix-bump" "guix-manager" %apps))
-             (if %steam?
-                 (list ((from '(nongnu packages game-client) 'steam-for)
-                        (graphics-driver)))
-                 '())))
-    (services
-     (cons* (service home-dbus-service-type)
-            (service home-pipewire-service-type)    ;sound, screen sharing
-            ;; ~/.config/guix/channels.scm: the pins, for a plain `guix pull'.
-            (service home-channels-service-type %channels)
-            ;; More per-user settings go here, for example:
-            ;; (simple-service 'my-variables
-            ;;                 home-environment-variables-service-type
-            ;;                 '(("EDITOR" . "nano")))
-            (firefox-services))))))
+  (home-environment
+   (packages
+    (append (map app (cons* "guix-bump" "guix-manager" %apps))
+            (if %steam?
+                (list ((from '(nongnu packages game-client) 'steam-for)
+                       (graphics-driver)))
+                '())))
+   (services
+    (cons* (service home-dbus-service-type)
+           (service home-pipewire-service-type)    ;sound, screen sharing
+           ;; ~/.config/guix/channels.scm: the pins, for a plain `guix pull'.
+           (service home-channels-service-type %channels)
+           ;; More per-user settings go here, for example:
+           ;; (simple-service 'my-variables
+           ;;                 home-environment-variables-service-type
+           ;;                 '(("EDITOR" . "nano")))
+           (firefox-services)))))
 
 (define (home-with-system-service user home)
   ;; Makes a system reconfigure (and a boot into another system generation)
